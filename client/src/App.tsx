@@ -1,3 +1,4 @@
+// File: frontend/src/App.tsx
 import { useState } from "react";
 import axios from "axios";
 
@@ -7,72 +8,70 @@ interface Video {
 }
 
 export default function App() {
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(5);
+  const [prompt, setPrompt] = useState("");
   const [videos, setVideos] = useState<Video[]>([]);
+  const [queryUsed, setQueryUsed] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const fetchVideos = async () => {
+  const handleSearch = async () => {
+    if (!prompt.trim()) return;
+    setLoading(true);
     try {
-      setLoading(true);
-      const res = await axios.get("http://localhost:5000/api/videos", {
-        params: { query, maxResults: limit },
-      });
-      setVideos(res.data);
+      const res = await axios.post(
+        "http://localhost:5000/api/prompt-to-videos",
+        {
+          prompt,
+          maxResults: 8,
+        }
+      );
+      setVideos(res.data.videos);
+      setQueryUsed(res.data.queryUsed);
     } catch (err) {
-      console.error("Error fetching videos", err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center p-6">
-      <h1 className="text-2xl font-bold text-blue-600 mb-4">
-        Video Link Fetcher
-      </h1>
-
-      {/* Search Form */}
-      <div className="flex space-x-2 mb-6">
+    <div className="min-h-screen bg-gray-50 p-6 flex flex-col items-center">
+      <h1 className="text-3xl font-bold mb-4">Video Finder with AI</h1>
+      <div className="w-full max-w-lg flex space-x-2 mb-6">
         <input
           type="text"
-          placeholder="Search query..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="px-3 py-2 border rounded-md w-64"
-        />
-        <input
-          type="number"
-          placeholder="Limit"
-          value={limit}
-          min={1}
-          max={20}
-          onChange={(e) => setLimit(Number(e.target.value))}
-          className="px-3 py-2 border rounded-md w-20"
+          placeholder="Describe the video you want..."
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          className="flex-grow p-3 border border-gray-300 rounded"
         />
         <button
-          onClick={fetchVideos}
+          onClick={handleSearch}
           disabled={loading}
-          className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 disabled:opacity-50"
+          className="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded disabled:opacity-50"
         >
-          {loading ? "Loading..." : "Fetch"}
+          {loading ? "Searching..." : "Search"}
         </button>
       </div>
 
-      {/* Video List */}
-      <ul className="space-y-3 w-full max-w-xl">
-        {videos.map((video, idx) => (
+      {queryUsed && (
+        <p className="mb-4 text-gray-600">
+          ️ GPT-generated query: <span className="italic">{queryUsed}</span>
+        </p>
+      )}
+
+      <ul className="w-full max-w-xl space-y-3">
+        {videos.map((v, i) => (
           <li
-            key={idx}
-            className="p-4 bg-white rounded-lg shadow-md hover:shadow-lg transition"
+            key={i}
+            className="bg-white p-4 rounded shadow hover:shadow-md transition"
           >
             <a
-              href={video.url}
+              href={v.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-blue-500 font-medium hover:underline"
+              className="text-blue-500"
             >
-              {video.title}
+              {v.title}
             </a>
           </li>
         ))}
